@@ -28,7 +28,7 @@ export function outcomeCards(tasks,kind,date,now=new Date()){
     <article><button type="button" class="outcome-summary" data-stat-outcome="completed"><small>本期完成事项</small><strong>${out.completed.length}</strong><span>普通任务 ${out.ordinary} · 打卡 ${out.checkins} · 查看明细</span></button></article>
     <article><button type="button" class="outcome-summary" data-stat-outcome="milestones"><small>本期完成里程碑</small><strong>${out.milestones.length}</strong><span>按完成日期统计 · 查看备注</span></button></article>
     <article><button type="button" class="outcome-summary" data-stat-outcome="interruptions"><small>本期中断次数</small><strong>${out.interruptions.length}</strong><span>按发生日期统计 · 查看记录</span></button></article></div>
-    <p class="chart-note">本期开始事项的当前完成率：${cohort.tasks?Math.round(cohort.done/cohort.tasks*100)+'%（'+cohort.done+' / '+cohort.tasks+' 项，含打卡）':'暂无本期开始的事项'}。上方完成成果按完成日期统计。</p>`;
+    <p class="chart-note">本期开始事项的当前完成率：${cohort.tasks?Math.round(cohort.done/cohort.tasks*100)+'%（'+cohort.done+' / '+cohort.tasks+' 项，含打卡）':'暂无本期开始的考核事项'}。英语兴趣项不计入完成率；上方完成成果按完成日期统计。</p>`;
 }
 
 export function statisticsCharts(tasks,categories,kind,date,now=new Date()){

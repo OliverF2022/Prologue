@@ -44,6 +44,12 @@ function progressField(task) {
   return `<label data-progress ${task.kind === 'habit' ? 'hidden' : ''}>任务进度（%）<input name="progress" type="number" min="0" max="100" step="1" required value="${task.done ? 100 : (task.progress || 0)}" ${task.kind === 'habit' || task.status === 'interrupted' ? 'disabled' : ''}></label>`;
 }
 
+function growthField(state,task){
+  if(!state.growthSettings?.length)return '';
+  if(task.growth)return `<p class="wide chart-note">成长计划 · ${esc(task.growth.date)} · ${task.growth.optional?'兴趣记录，不考核完成率':'当天独立执行，不自动顺延'}</p>`;
+  return `<label>成长方向（选填）<select name="growthModule">${option('','不关联成长计划',task.growthModule||'')}${option('trading','交易学习 · 主线',task.growthModule)}${option('reading','小说阅读 · 副线',task.growthModule)}${option('english','英语听读 · 兴趣，不考核',task.growthModule)}</select></label>`;
+}
+
 export function taskCard(task, state, today, now = new Date()) {
   const todaySeconds = stopTimer(task, now).timeEntries.find(e => e.date === today)?.seconds || 0;
   const interrupted = task.status === 'interrupted';
@@ -52,7 +58,8 @@ export function taskCard(task, state, today, now = new Date()) {
     <div class="task-body"><div class="task-heading"><b>${esc(task.title)}</b><span class="status-badge ${interrupted ? 'interrupted' : ''}">${task.done ? '已完成' : interrupted ? '已中断' : task.activeTimer ? '计时中' : '进行中'}</span>${task.milestone ? '<span class="milestone-badge">◆ 里程碑</span>' : ''}</div>
       <p>${esc(task.category)} / ${esc(task.subtype || '未分类')} · ${task.kind === 'habit' ? '打卡' : '普通任务'}</p>
       <p class="time-summary">累计实际用时 <strong data-task-time="${esc(task.id)}">${formatElapsed(totalSeconds(task, now))}</strong> · 今日 <span data-task-today="${esc(task.id)}">${formatElapsed(todaySeconds)}</span></p>
-      ${!task.done && task.started < today ? '<p class="rollover">未完成，今日继续可见</p>' : ''}
+      ${!task.done && task.started < today && task.rollover!==false ? '<p class="rollover">未完成，今日继续可见</p>' : ''}
+      ${task.growth?`<p class="chart-note">成长计划 · 第 ${task.growth.week} 周 · ${task.growth.optional?'可选兴趣项':'当天安排'} · 参考专注 ${task.growth.plannedMinutes} 分钟</p>`:''}
       ${task.kind !== 'habit' ? `<div class="task-progress"><progress max="100" value="${task.progress}" aria-label="任务进度"></progress><span>${task.progress}%</span></div>` : ''}
       <p>开始日期：<time>${esc(task.started)}</time>${task.done ? ` · 完成日期：<time>${esc(task.done)}</time>` : ''}</p>
       ${interrupted ? `<p class="interruption-reason">中断理由：${esc(task.interruptions.at(-1)?.reason)}</p>` : ''}
@@ -63,7 +70,7 @@ export function taskCard(task, state, today, now = new Date()) {
       <details class="task-editor"><summary>编辑事项${task.kind === 'habit' ? '' : ' / 进度'}</summary>
         <form class="entry-form" data-task-edit="${esc(task.id)}" aria-label="编辑 ${esc(task.title)}">
           <label class="wide">事项名称<input name="title" required maxlength="200" value="${esc(task.title)}"></label>
-          ${categoryFields(state, task, task.id)}${progressField(task)}
+          ${categoryFields(state, task, task.id)}${progressField(task)}${growthField(state,task)}
           <small class="wide">创建当天自动开始，完成当天自动结束。进度填到 100% 即标记完成。</small>${milestoneFields(task)}
           <p class="form-error wide" role="alert"></p><div class="wide"><button class="primary">保存修改</button></div>
         </form>
@@ -75,11 +82,12 @@ export function taskCard(task, state, today, now = new Date()) {
 export function dailyPage(state, today, summary, chartMode='pie') {
   const initial = { category: state.categories[0], kind: 'task', progress: 0 };
   const entries = todayTasks(state.tasks, today);
-  return `<p class="lead">把今天的专注，变成明天的积累。</p>${summary}<p class="chart-note">今日完成率与下方“今日与待办”使用相同范围，包含顺延的未完成事项；已在之前日期完成的事项可到“已完成事项”查看。</p>
+  return `<p class="lead">把今天的专注，变成明天的积累。</p>${summary}<p class="chart-note">今日完成率按今日与待办范围计算，英语兴趣项不计入完成率，其用时仍完整统计；普通未完成事项顺延，计划事项按日独立。此前已完成事项可按月份查询。</p>
     <section><h3>添加事项</h3><form id="task-form" class="entry-form">
       <label class="wide">事项名称<input name="title" required maxlength="200" placeholder="今天想完成什么？"></label>
       ${categoryFields(state, initial, 'new')}
       <label>事项类型<select name="kind"><option value="task">普通任务</option><option value="habit">打卡事项</option></select></label>
+      ${growthField(state,initial)}
       <small class="wide">创建当天自动作为开始日期。创建后可以更新进度、计时或中断；未完成事项次日继续可见。</small>
       <p class="form-error wide" role="alert"></p><div class="wide"><button class="primary">添加事项</button></div>
     </form>

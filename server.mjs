@@ -5,13 +5,15 @@ import {fileURLToPath} from 'node:url';
 import {resolve,join,dirname} from 'node:path';
 import {createDemoState} from './public/demo-data.js';
 import {planTaskImport} from './public/transfer-model.js';
+import {defaultGrowthSettings} from './public/growth-model.js';
 
 const root=fileURLToPath(new URL('./',import.meta.url));
 const dataDir=resolve(process.env.DATA_DIR||join(root,'data'));
 const main=await openStore(join(dataDir,'store.json'),()=>({categories:['工作','学习','生活'],tasks:[],reviews:[]}));
+main.state.growthSettings||=[defaultGrowthSettings()];main.state.growthWeeks||=[];
 let demoPromise;
 function demoStore(){return demoPromise??=openStore(join(dataDir,'demo','store.json'),createDemoState)}
-const files={'/':'index.html','/app.js':'app.js','/task-model.js':'task-model.js','/task-view.js':'task-view.js','/style.css':'style.css','/time-model.js':'time-model.js','/time-analytics.js':'time-analytics.js','/time-charts.js':'time-charts.js','/statistics-view.js':'statistics-view.js','/review-model.js':'review-model.js','/review-view.js':'review-view.js','/state-sync.js':'state-sync.js','/transfer-model.js':'transfer-model.js','/import-view.js':'import-view.js'};
+const files={'/':'index.html','/app.js':'app.js','/growth-model.js':'growth-model.js','/growth-view.js':'growth-view.js','/task-model.js':'task-model.js','/task-view.js':'task-view.js','/style.css':'style.css','/time-model.js':'time-model.js','/time-analytics.js':'time-analytics.js','/time-charts.js':'time-charts.js','/statistics-view.js':'statistics-view.js','/review-model.js':'review-model.js','/review-view.js':'review-view.js','/state-sync.js':'state-sync.js','/transfer-model.js':'transfer-model.js','/import-view.js':'import-view.js'};
 const server=http.createServer(async(req,res)=>{
   try{
     const path=new URL(req.url,'http://127.0.0.1').pathname;
@@ -46,6 +48,8 @@ const server=http.createServer(async(req,res)=>{
       let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>5000000)throw Error('数据过大')}
       const next=JSON.parse(raw);
       if(bucket.state.importLog)next.importLog=bucket.state.importLog;
+      // Legacy clients must not drop planning records that they do not know.
+      for(const field of ['growthSettings','growthWeeks'])if(next[field]===undefined&&bucket.state[field]!==undefined)next[field]=bucket.state[field];
       // Keep demo ownership explicit even when someone edits the JSON payload.
       if(bucket!==main){next.demo=true;next.demoAnchorDate=bucket.state.demoAnchorDate}
       const saved=await save(bucket,next,next.generation,next.revision);return res.end(JSON.stringify(saved));

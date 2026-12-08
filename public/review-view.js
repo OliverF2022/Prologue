@@ -1,6 +1,7 @@
 import {esc} from './task-view.js';
 import {localDay,formatElapsed,periodStats} from './task-model.js';
 import {timeSummary} from './time-analytics.js';
+import {growthReviewText} from './growth-model.js';
 import {reviewLabels,reviewWeeks,activeReviews,queryReviews} from './review-model.js';
 
 const labels={written:'已填写',key:'关键复盘',empty:'未填写',future:'未来'};
@@ -28,6 +29,7 @@ export function reviewEditor(state,review,draft=false,now=new Date()){
     ${s?`<p class="review-stat-brief">本周投入 ${formatElapsed(s.minutes*60)} · 本周开始事项完成 ${s.done} / ${s.tasks} 项 · 打卡 ${s.checks} 次</p>`:''}
     ${children.length?`<nav class="review-child-links" aria-label="下级复盘">${children.sort((a,b)=>a.date.localeCompare(b.date)).map(openButton).join('')}</nav>`:''}
     ${['week','month'].includes(r.kind)?`<details class="review-time-summary" open><summary>时间统计（自动生成）</summary><pre ${draft?'':`data-review-time="${esc(r.id)}"`}>${esc(timeSummary(state.tasks,r.kind,r.date,now))}</pre></details>`:''}
+    ${state.growthSettings?.length?`<details class="review-time-summary" open><summary>成长计划与成果（自动汇总）</summary><pre ${draft?'':`data-growth-review="${esc(r.id)}"`}>${esc(growthReviewText(state,r.kind,r.date,now))}</pre></details>`:''}
     ${draft?'<form id="review-draft-form">':''}<label class="review-text-label" for="review-text">我的总结</label><textarea id="review-text" ${draft?'name="text"':'data-text="'+esc(r.id)+'"'} placeholder="记录收获、问题和下一步行动…">${esc(r.text||'')}</textarea>
     ${weekly?`<label class="check-label"><input type="checkbox" ${draft?'name="key"':'data-key="'+esc(r.id)+'"'} ${r.key?'checked':''}>关键复盘（日历显示红色）</label><label class="review-color-label">复盘标记颜色<select ${draft?'name="color"':'data-color="'+esc(r.id)+'"'}>${['#65745d','#d3904c','#aa6788','#5179b1'].map(c=>option(c,c,r.color)).join('')}</select></label>`:''}
     <div class="review-editor-actions">${draft?'<button class="primary" type="submit">保存并创建</button><span class="saved">取消创建不会留下空白记录</span>':`<button type="button" data-export="${esc(r.id)}">导出 Markdown</button><button type="button" data-trash-review="${esc(r.id)}">删除复盘</button><span class="saved" id="review-save-status" role="status">输入后自动保存</span>`}</div>${draft?'</form>':''}</article>`;

@@ -14,7 +14,7 @@ $stage=Join-Path $OutputDirectory ('stage-'+[Guid]::NewGuid().ToString('N'))
 $bundle=Join-Path $stage 'Prologue-Capture'
 New-Item -ItemType Directory -Force -Path $bundle,(Join-Path $bundle 'public'),(Join-Path $bundle 'runtime') | Out-Null
 foreach($file in @('portable-server.mjs','storage.mjs','capture-launch.mjs','package.json')){Copy-Item -LiteralPath (Join-Path $project $file) -Destination (Join-Path $bundle $file)}
-foreach($file in @('portable.html','portable.css','portable-app.js','task-model.js','task-view.js','time-model.js','time-analytics.js','time-charts.js','state-sync.js','transfer-model.js','style.css')){Copy-Item -LiteralPath (Join-Path $project ('public\'+$file)) -Destination (Join-Path $bundle ('public\'+$file))}
+foreach($file in @('portable.html','portable.css','portable-app.js','growth-model.js','task-model.js','task-view.js','time-model.js','time-analytics.js','time-charts.js','state-sync.js','transfer-model.js','style.css')){Copy-Item -LiteralPath (Join-Path $project ('public\'+$file)) -Destination (Join-Path $bundle ('public\'+$file))}
 Copy-Item -LiteralPath $node -Destination (Join-Path $bundle 'runtime\node.exe')
 Copy-Item -LiteralPath $license -Destination (Join-Path $bundle 'runtime\NODE-LICENSE.txt')
 Copy-Item -LiteralPath (Join-Path $project 'docs\capture-client.md') -Destination (Join-Path $bundle 'README.md')

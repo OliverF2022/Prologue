@@ -2,6 +2,8 @@
 
 本机个人每日记录与复盘应用。
 
+新增“成长计划”：交易学习主线、小说阅读副线、英语兴趣的六周路线图，支持周安排、加入今日、每周成果、精力降级及计划 / 实际用时核对。英语不计入完成率；计划事项按日独立，普通事项仍顺延。成长摘要进入复盘与 Markdown 导出。详见 [成长计划说明 / Growth plan guide](docs/growth-plan.md)。
+
 查看 [演示模式](http://127.0.0.1:3030/?demo=1)：包含最近一个月的假任务、具体用时段、打卡、里程碑、中断与分层复盘。演示内容有醒目标记，使用独立的 `data/demo/store.json`，可自由修改或点击“恢复示例”，不会污染正式记录。页面右上角可返回正式模式。
 
 外出记录可使用 [Windows x64 便携客户端 ZIP](http://127.0.0.1:3030/downloads/Prologue-Capture-win-x64-1.0.0.zip)：解压后双击 `Start.vbs`（或 `Start.cmd`），无需另装运行时或系统服务。客户端只包含事项功能，支持每日手动导出/重置，不顺延。回家在主程序“数据导入”预览并导入 `.prologue.json`，时段和成果进入现有统计。重复文件不会重复累计，冲突明确提示，复盘不受影响。详见 [便携客户端说明](docs/capture-client.md)。
@@ -81,6 +83,8 @@ node --test
 ---
 
 ## English
+
+The new **Growth plan** workspace includes a six-week trading-study / fiction-reading / English-interest curriculum, daily task creation, weekly outcomes, workload reduction, and actual-time reporting. English is optional and excluded from completion rates. Plan tasks stay on their scheduled day; ordinary tasks keep their existing rollover behavior. Growth summaries are included in reviews and Markdown exports. See the [Growth plan guide](docs/growth-plan.md).
 
 Prologue is a local personal daily tracker with task rollover, achievement views, analytics, and hierarchical reviews.
 

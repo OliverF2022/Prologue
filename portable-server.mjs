@@ -40,7 +40,7 @@ async function exportSnapshot(current,now){
  const {rename}=await import('node:fs/promises');await rename(file+'.tmp',file);
  return {settled,packet,fileName:packet.packageId+'.prologue.json'};
 }
-const files={'/':'portable.html','/portable-app.js':'portable-app.js','/style.css':'style.css','/portable.css':'portable.css','/task-model.js':'task-model.js','/task-view.js':'task-view.js','/time-model.js':'time-model.js','/time-analytics.js':'time-analytics.js','/time-charts.js':'time-charts.js','/state-sync.js':'state-sync.js','/transfer-model.js':'transfer-model.js'};
+const files={'/':'portable.html','/portable-app.js':'portable-app.js','/style.css':'style.css','/portable.css':'portable.css','/growth-model.js':'growth-model.js','/task-model.js':'task-model.js','/task-view.js':'task-view.js','/time-model.js':'time-model.js','/time-analytics.js':'time-analytics.js','/time-charts.js':'time-charts.js','/state-sync.js':'state-sync.js','/transfer-model.js':'transfer-model.js'};
 const server=http.createServer(async(req,res)=>{
  try{
   const path=new URL(req.url,'http://127.0.0.1').pathname;res.setHeader('Cache-Control','no-store');

@@ -21,3 +21,5 @@
 - `public/task-model.js` 集中处理兼容、耗时转换、状态校验和筛选，供页面和服务复用。`public/task-view.js` 提供记录、完成对话框和成果筛选界面。
 - 服务写入按队列顺序原子替换文件。测试通过 `DATA_DIR` 使用独立临时目录，不触碰个人记录。浏览器功能验证也使用独立目录和端口。
 - 多标签页通过 generation / revision 防止旧快照覆盖；客户端按记录 ID 合并独立修改，同一记录冲突保留本地修改。版本校验与写入共用队列；历史及被拒绝的提交留存于数据库旁的 history 目录。同步不得清空正在输入的表单，详见 [同步规则](synchronization.md)。
+
+成长计划采用 `growth-model.js` 的六周模板与 `growth-view.js` 的周工作区，实际执行仍复用事项和时段模型。`growthSettings` / `growthWeeks` 参与持久化校验、并发合并与恢复备份核对，服务拒绝无效配置。计划事项设置 `rollover:false`，英语方向不计完成率。详见 [成长计划的数据与口径](growth-plan.md)。

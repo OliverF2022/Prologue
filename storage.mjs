@@ -3,6 +3,7 @@ import {dirname,join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {normalizeTask,validateTask} from './public/task-model.js';
 import {validateTimeState} from './public/time-model.js';
+import {validateGrowthState} from './public/growth-model.js';
 export async function openStore(file,initial){
   await mkdir(dirname(file),{recursive:true});
   let state;
@@ -20,6 +21,7 @@ export function validateState(next){
   next.subtypes||=[];
   if(!next.categories.every(c=>typeof c==='string'&&c.trim()&&c.length<=80)||!Array.isArray(next.subtypes)||!next.subtypes.every(s=>typeof s.name==='string'&&s.name.trim()&&s.name.length<=80&&next.categories.includes(s.category)))throw Error('无效类型');
   if(!next.tasks.every(t=>next.categories.includes(t.category)))throw Error('事项主类型不存在');
+  validateGrowthState(next);
 }
 
 async function archive(bucket,state,kind){

@@ -1,5 +1,6 @@
 import { localDay, periodBounds, formatElapsed, todayTasks } from './task-model.js';
 import { runningSessions, splitSpan } from './time-model.js';
+import {growthReviewText} from './growth-model.js';
 
 export function timeRange(kind, date) {
   if (kind !== 'day') return periodBounds(kind, date);
@@ -8,7 +9,7 @@ export function timeRange(kind, date) {
 }
 
 export function dailyStats(tasks,date,now=new Date()){
-  const visible=todayTasks(tasks,date),r=timeReport(tasks,'day',date,now);
+  const visible=todayTasks(tasks,date).filter(t=>t.growthModule!=='english'),r=timeReport(tasks,'day',date,now);
   return {kind:'day',date,tasks:visible.length,done:visible.filter(t=>t.done===date).length,
     minutes:Math.floor(r.total/60),checks:tasks.filter(t=>t.kind==='habit'&&t.done===date).length};
 }
@@ -126,9 +127,10 @@ export function timeSummary(tasks, kind, date, now = new Date()) {
   return lines.join('\n');
 }
 
-export function reviewMarkdown(review, tasks, now = new Date()) {
+export function reviewMarkdown(review, tasks, now = new Date(), growthState) {
   const label = {week:'周',month:'月',year:'年'}[review.kind];
   return `# ${review.date} ${label}复盘\n\n${review.key?'关键复盘\n\n':''}`
     + (['week','month'].includes(review.kind) ? `## 时间统计\n\n${timeSummary(tasks,review.kind,review.date,now)}\n\n` : '')
+    + (growthState?`## 成长计划\n\n${growthReviewText(growthState,review.kind,review.date,now)}\n\n`:'')
     + `## 我的总结\n\n${review.text || ''}`;
 }

@@ -208,7 +208,7 @@ export function periodSeconds(tasks, kind, date, now = new Date()) {
 
 export function periodStats(tasks, kind, date, now = new Date()) {
   const [a, b] = periodBounds(kind, date);
-  const created = tasks.filter(t => t.started >= a && t.started < b);
+  const created = tasks.filter(t => t.started >= a && t.started < b && t.growthModule!=='english');
   return { kind, date, tasks: created.length, done: created.filter(t => t.done).length,
     minutes: Math.floor(periodSeconds(tasks, kind, date, now) / 60),
     checks: tasks.filter(t => t.kind === 'habit' && t.done >= a && t.done < b).length };

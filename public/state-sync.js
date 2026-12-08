@@ -26,7 +26,8 @@ export function mergeState(base,local,remote){
     tasks:mergeRecords(base.tasks,local.tasks,remote.tasks,x=>x.id,'事项'),
     reviews:mergeRecords(base.reviews,local.reviews,remote.reviews,x=>x.id,'复盘'),
     categories:mergeRecords(base.categories,local.categories,remote.categories,x=>x,'类型'),
-    subtypes:mergeRecords(base.subtypes||[],local.subtypes||[],remote.subtypes||[],x=>JSON.stringify([x.category,x.name]),'子类型')};
+    subtypes:mergeRecords(base.subtypes||[],local.subtypes||[],remote.subtypes||[],x=>JSON.stringify([x.category,x.name]),'子类型'),
+    ...Object.fromEntries(['growthSettings','growthWeeks'].filter(name=>base[name]||local[name]||remote[name]).map(name=>[name,mergeRecords(base[name]||[],local[name]||[],remote[name]||[],x=>x.id,name==='growthSettings'?'计划设置':'计划周记录')]))};
 }
 
 export function createStateClient(initial,{url,fetcher=fetch,onState=()=>{},onConflict=()=>{},onSaved=()=>{}}){
@@ -104,13 +105,13 @@ export function recoveryStatus(backup,current){
     const {base,local}=backup;
     if(!base||!local||!current||!base.generation||base.generation!==local.generation||base.generation!==current.generation)return 'pending';
     let changed=false;
-    for(const name of ['tasks','reviews','categories','subtypes']){
+    for(const name of ['tasks','reviews','categories','subtypes','growthSettings','growthWeeks']){
       const records=state=>{
-        const values=state[name]??(name==='subtypes'?[]:null);
+        const values=state[name]??(['subtypes','growthSettings','growthWeeks'].includes(name)?[]:null);
         if(!Array.isArray(values))throw Error('Invalid recovery collection');
         const map=new Map(values.map(raw=>{
           const value=name==='tasks'?recoveryTask(raw):raw;
-          const key=name==='tasks'||name==='reviews'?value.id:JSON.stringify(canonical(value));
+          const key=['tasks','reviews','growthSettings','growthWeeks'].includes(name)?value.id:JSON.stringify(canonical(value));
           if(typeof key!=='string'||!key)throw Error('Invalid recovery record');
           return [key,value];
         }));
