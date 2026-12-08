@@ -1,4 +1,4 @@
-import {createStateClient} from './state-sync.js';
+import {createStateClient,recoveryStatus} from './state-sync.js';
 import {reviewPage,reviewMap,reviewResults} from './review-view.js';
 import {activeReviews,findReview,reviewDate,reviewDraft,queryReviews,createReview,trashReview,restoreReview} from './review-model.js';
 import {statisticsPage,statisticsCharts,statisticsDialog,outcomeCards} from './statistics-view.js';
@@ -60,18 +60,27 @@ const syncChannel=typeof BroadcastChannel==='function'?new BroadcastChannel('pro
 const recoverySessionKey='prologue-recovery-key-'+(isDemo?'demo':'main');
 let previousRecoveryKey=null;try{previousRecoveryKey=sessionStorage.getItem(recoverySessionKey)}catch{}
 const recoveryKey='prologue-unsaved-'+(isDemo?'demo-':'main-')+crypto.randomUUID();
-try{sessionStorage.setItem(recoverySessionKey,recoveryKey)}catch{}
-let unsavedBackup=null;
-try{unsavedBackup=JSON.parse(localStorage.getItem(previousRecoveryKey)||'null');if(unsavedBackup)localStorage.setItem(recoveryKey,JSON.stringify(unsavedBackup))}catch{}
-function showSyncNotice(message){
+let unsavedBackup=null,backupKey=previousRecoveryKey,recoveryDismissed=false,liveConflict=false;
+try{unsavedBackup=JSON.parse(localStorage.getItem(previousRecoveryKey)||'null');recoveryDismissed=localStorage.getItem(previousRecoveryKey+':ack')==='1'}catch{}
+function showSyncNotice(message,{historical=false}={}){
   const notice=$('#sync-notice');notice.hidden=false;
-  notice.innerHTML='<p>'+esc(message)+'</p>'+(unsavedBackup?'<button type="button" id="download-unsaved">导出未保存修改</button> ':'')+'<button type="button" id="load-latest-state">载入最新记录</button>';
+  notice.innerHTML='<p>'+esc(message)+'</p>'+(unsavedBackup?'<button type="button" id="download-unsaved">导出恢复备份</button> ':'')+(historical?'<button type="button" id="dismiss-recovery">保留备份并关闭提醒</button> ':'')+'<button type="button" id="load-latest-state">载入最新记录</button>';
+}
+function updateRecoveryNotice(){
+  const status=unsavedBackup?recoveryStatus(unsavedBackup,stateClient.snapshot):null;
+  const download=$('#download-recovery');download.hidden=!unsavedBackup;
+  download.title=status==='pending'?'导出此前保存失败时留下的备份，供核对':'旧备份的修改已由当前记录覆盖，仍可导出核对';
+  if(liveConflict)return;
+  if(status==='pending'&&!recoveryDismissed)showSyncNotice('发现此前保存失败时留下的恢复备份，尚有差异可供核对；这不代表当前表单有未保存的输入。',{historical:true});
+  else $('#sync-notice').hidden=true;
 }
 function makeStateClient(initial){return createStateClient(initial,{url:stateUrl,
-  onState:next=>{state=next},onSaved:revision=>{syncChannel?.postMessage({revision});$('#error').textContent='';if(!unsavedBackup)$('#sync-notice').hidden=true},
+  onState:next=>{state=next},onSaved:revision=>{syncChannel?.postMessage({revision});$('#error').textContent='';updateRecoveryNotice()},
   onConflict:(error,backup)=>{
     unsavedBackup={...backup,time:new Date().toISOString(),reason:error.message};
-    try{localStorage.setItem(recoveryKey,JSON.stringify(unsavedBackup))}catch{}
+    backupKey=recoveryKey;recoveryDismissed=false;liveConflict=true;
+    try{localStorage.setItem(recoveryKey,JSON.stringify(unsavedBackup));localStorage.removeItem(recoveryKey+':ack');sessionStorage.setItem(recoverySessionKey,recoveryKey)}catch{}
+    updateRecoveryNotice();
     showSyncNotice(error.message+'。当前输入不会自动清除，可先导出修改备份，再载入最新记录。');
   }});}
 let stateClient=makeStateClient(state),queue=Promise.resolve();
@@ -79,7 +88,7 @@ function persist(next=state){validateTimeState(next.tasks);const request=stateCl
 function canRefreshState(){return !mutating&&!stateClient.pending&&!stateClient.blocked&&!reviewUI.draft&&!document.querySelector('dialog[open],form[data-unsaved]')&&!document.activeElement?.matches('input,textarea,select,[contenteditable="true"]');}
 async function refreshState(){
   if(document.visibilityState!=='visible'||!canRefreshState())return;
-  try{if(await stateClient.refresh(canRefreshState)){render();if(!unsavedBackup)$('#sync-notice').hidden=true;}}catch{}
+  try{if(await stateClient.refresh(canRefreshState)){render();updateRecoveryNotice();}}catch{}
 }
 if(syncChannel)syncChannel.onmessage=()=>{
   if(!canRefreshState()){if(!stateClient.blocked)showSyncNotice('其他页面已更新记录，本页输入会保留；保存时将合并不同事项的修改。');return;}
@@ -88,6 +97,7 @@ if(syncChannel)syncChannel.onmessage=()=>{
 window.addEventListener('focus',refreshState);document.addEventListener('visibilitychange',refreshState);
 setInterval(refreshState,5000);
 for(const eventName of ['input','change'])document.addEventListener(eventName,event=>{if(event.target.form&&!event.target.dataset.text)event.target.form.dataset.unsaved='true'});
+updateRecoveryNotice();
 
 function report(error, form) {
   const target = form?.querySelector('.form-error') || $('#error');
@@ -107,8 +117,12 @@ document.addEventListener('click', async event => {
   if (!button) return;
   const data = button.dataset;
   try {
-    if(button.id==='download-unsaved'&&unsavedBackup){
+    if(['download-unsaved','download-recovery'].includes(button.id)&&unsavedBackup){
       const url=URL.createObjectURL(new Blob([JSON.stringify(unsavedBackup,null,2)],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='Prologue-unsaved-'+today+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }
+    if(button.id==='dismiss-recovery'&&unsavedBackup&&!liveConflict){
+      recoveryDismissed=true;try{localStorage.setItem(backupKey+':ack','1')}catch{}
+      updateRecoveryNotice();return;
     }
     if(button.id==='load-latest-state'){
       if(stateClient.pending)throw Error('正在保存，请稍后载入');
@@ -124,7 +138,7 @@ document.addEventListener('click', async event => {
         await queue.catch(()=>{});
         const response=await fetch((isDemo?'/api/demo':'/api')+'/import/commit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({packet:importUI.packet,choices:importUI.choices,generation:importUI.preview.generation,revision:importUI.preview.revision})});
         const result=await response.json();if(!response.ok){importUI.preview=null;throw Error(result.error||'导入失败，请重新预览');}
-        state=result.state;stateClient=makeStateClient(state);syncChannel?.postMessage({revision:state.revision});importUI.result=result.counts;importUI.preview=null;importUI.error='';render();
+        state=result.state;stateClient=makeStateClient(state);liveConflict=false;updateRecoveryNotice();syncChannel?.postMessage({revision:state.revision});importUI.result=result.counts;importUI.preview=null;importUI.error='';render();
       }catch(error){importUI.error=error.message;render()}finally{button.disabled=false}return;
     }
     if (data.page) { page = data.page;if(page==='数据导入'&&!importPage)({importPage}=await import('./import-view.js'));render(); }
@@ -151,7 +165,7 @@ document.addEventListener('click', async event => {
       await queue.catch(()=>{});
       const response=await fetch('/api/demo/reset',{method:'POST'});
       if(!response.ok)throw Error('恢复演示数据失败，请重试');
-      state=await response.json();stateClient=makeStateClient(state);syncChannel?.postMessage({revision:state.revision});render();
+      state=await response.json();stateClient=makeStateClient(state);liveConflict=false;updateRecoveryNotice();syncChannel?.postMessage({revision:state.revision});render();
     }
     if (data.dayChart) { dailyChartMode=data.dayChart; $('#today-time-charts').innerHTML=todayTimeCharts(state.tasks,today,dailyChartMode); }
     if (data.addSession || data.editSession) {
@@ -313,7 +327,6 @@ document.addEventListener('input', event => {
 });
 
 render();
-if(unsavedBackup)showSyncNotice('检测到本标签页之前未保存的修改，可导出备份核对。');
 setInterval(() => {
   const now=new Date(), current=day(now);
   if(current!==today){today=current;$('#today').textContent=today;render();}
