@@ -206,9 +206,15 @@ export function periodSeconds(tasks, kind, date, now = new Date()) {
     .filter(e => e.date >= a && e.date < b).reduce((s, e) => s + e.seconds, 0), 0);
 }
 
+export function countsForCompletion(task){
+  if(task.growth?.optional)return false;
+  // Old English records were optional. New dual-track tasks opt in explicitly.
+  return task.growthModule!=='english'||(task.growth?.planVersion??task.growthPlanVersion??1)>=2;
+}
+
 export function periodStats(tasks, kind, date, now = new Date()) {
   const [a, b] = periodBounds(kind, date);
-  const created = tasks.filter(t => t.started >= a && t.started < b && t.growthModule!=='english');
+  const created = tasks.filter(t => t.started >= a && t.started < b && countsForCompletion(t));
   return { kind, date, tasks: created.length, done: created.filter(t => t.done).length,
     minutes: Math.floor(periodSeconds(tasks, kind, date, now) / 60),
     checks: tasks.filter(t => t.kind === 'habit' && t.done >= a && t.done < b).length };

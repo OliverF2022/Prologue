@@ -2,7 +2,7 @@
 
 本机个人每日记录与复盘应用。
 
-新增“成长计划”：交易学习主线、小说阅读副线、英语兴趣的六周路线图，支持周安排、加入今日、每周成果、精力降级及计划 / 实际用时核对。英语不计入完成率；计划事项按日独立，普通事项仍顺延。成长摘要进入复盘与 Markdown 导出。详见 [成长计划说明 / Growth plan guide](docs/growth-plan.md)。
+“成长计划”已更新为交易 12 周、英语 8 周双主线，加上周六小说精读闭环；支持每日核心安排、阶段验收、词汇与听读成绩记录，以及第 8 周后的手动节奏调整。新版英语计入完成率，闲散阅读及旧版英语兴趣项不计入；实际用时与历史记录保留。成长摘要进入复盘与 Markdown 导出。详见 [成长计划说明 / Growth plan guide](docs/growth-plan.md)。
 
 查看 [演示模式](http://127.0.0.1:3030/?demo=1)：包含最近一个月的假任务、具体用时段、打卡、里程碑、中断与分层复盘。演示内容有醒目标记，使用独立的 `data/demo/store.json`，可自由修改或点击“恢复示例”，不会污染正式记录。页面右上角可返回正式模式。
 
@@ -84,7 +84,7 @@ node --test
 
 ## English
 
-The new **Growth plan** workspace includes a six-week trading-study / fiction-reading / English-interest curriculum, daily task creation, weekly outcomes, workload reduction, and actual-time reporting. English is optional and excluded from completion rates. Plan tasks stay on their scheduled day; ordinary tasks keep their existing rollover behavior. Growth summaries are included in reviews and Markdown exports. See the [Growth plan guide](docs/growth-plan.md).
+The **Growth plan** now combines twelve weeks of trading study with eight weeks of English listening/reading and a Saturday fiction-study session. It includes phase acceptance, vocabulary and sample-test scores, reduced workloads, and an explicit week-eight assessment. New English tasks count toward completion; leisure and historical English-interest tasks remain optional. Recorded time and historical records are preserved. Growth summaries are included in reviews and Markdown exports. See the [Growth plan guide](docs/growth-plan.md).
 
 Prologue is a local personal daily tracker with task rollover, achievement views, analytics, and hierarchical reviews.
 

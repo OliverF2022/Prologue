@@ -271,7 +271,11 @@ document.addEventListener('submit', async event => {
       else if (form.dataset.completion) {
         task=taskFromFields({...fields,milestone:fields.milestone||''},completeTask(previous,today,now),today,now);
       } else task=taskFromFields({...fields,milestone:fields.milestone||''},previous,today,now);
-      if(Object.hasOwn(fields,'growthModule'))task.growthModule=fields.growthModule;
+      if(Object.hasOwn(fields,'growthModule')){
+        // Editing unrelated fields must not turn an old interest record into a requirement.
+        if(task.growthModule!==fields.growthModule||!id)task.growthPlanVersion=2;
+        task.growthModule=fields.growthModule;
+      }
       if (id) next.tasks[next.tasks.findIndex(t => t.id === id)] = task;
       else next.tasks.push(task);
       rememberSubtype(next, task.category, task.subtype);

@@ -1,4 +1,4 @@
-import { localDay, periodBounds, formatElapsed, todayTasks } from './task-model.js';
+import { localDay, periodBounds, formatElapsed, todayTasks,countsForCompletion } from './task-model.js';
 import { runningSessions, splitSpan } from './time-model.js';
 import {growthReviewText} from './growth-model.js';
 
@@ -9,7 +9,7 @@ export function timeRange(kind, date) {
 }
 
 export function dailyStats(tasks,date,now=new Date()){
-  const visible=todayTasks(tasks,date).filter(t=>t.growthModule!=='english'),r=timeReport(tasks,'day',date,now);
+  const visible=todayTasks(tasks,date).filter(countsForCompletion),r=timeReport(tasks,'day',date,now);
   return {kind:'day',date,tasks:visible.length,done:visible.filter(t=>t.done===date).length,
     minutes:Math.floor(r.total/60),checks:tasks.filter(t=>t.kind==='habit'&&t.done===date).length};
 }

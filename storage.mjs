@@ -3,7 +3,7 @@ import {dirname,join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {normalizeTask,validateTask} from './public/task-model.js';
 import {validateTimeState} from './public/time-model.js';
-import {validateGrowthState} from './public/growth-model.js';
+import {validateGrowthState,assertGrowthUpgrade} from './public/growth-model.js';
 export async function openStore(file,initial){
   await mkdir(dirname(file),{recursive:true});
   let state;
@@ -39,7 +39,7 @@ export function transact(bucket,{generation,revision,reset=false,submitted},acti
   if(error){if(submitted)await archive(bucket,submitted,'rejected-write');error.status=409;error.state=bucket.state;throw error;}
   const result=await action(structuredClone(bucket.state));
   if(result.changed===false)return {...result,state:structuredClone(bucket.state)};
-  const next=result.state;validateState(next);await archive(bucket,bucket.state,'before-write');
+  const next=result.state;validateState(next);if(!reset)assertGrowthUpgrade(bucket.state,next);await archive(bucket,bucket.state,'before-write');
   next.revision=bucket.state.revision+1;
   await writeFile(bucket.file+'.tmp',JSON.stringify(next));await rename(bucket.file+'.tmp',bucket.file);bucket.state=next;
   return {...result,state:structuredClone(next)};
